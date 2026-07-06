@@ -20,6 +20,7 @@ pub fn select_clipboard(
 
 pub fn create_clipboard(
     _display_handle: &winit::raw_window_handle::DisplayHandle<'_>,
+    enabled: bool,
 ) -> ClipboardPair {
     // Provide a truly silent no-op clipboard context, as copypasta's NoopClipboard spams stdout with
     // println.
@@ -37,6 +38,13 @@ pub fn create_clipboard(
         ) -> Result<(), Box<dyn std::error::Error + Send + Sync + 'static>> {
             Ok(())
         }
+    }
+
+    // When the application opts out of the backend clipboard, provide silent no-op
+    // contexts and bind nothing (no wl_data_device / X11 selection owner), leaving the
+    // application free to manage its own data device.
+    if !enabled {
+        return (Box::new(SilentClipboardContext), Box::new(SilentClipboardContext));
     }
 
     cfg_if::cfg_if! {
