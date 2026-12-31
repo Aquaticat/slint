@@ -65,21 +65,24 @@ export component TestCase inherits Window {
     elided-base := Text {
         text: long-text.text;
         font-family: "Roboto Flex";
+        font-size: 200px;
         overflow: elide;
-        width: long-text.preferred-width - 1px;
+        width: 1px;
     }
     elided-grad := Text {
         text: long-text.text;
         font-family: "Roboto Flex";
+        font-size: 200px;
         overflow: elide;
-        width: long-text.preferred-width - 1px;
+        width: 1px;
         font-variations: ["'GRAD' 150"];
     }
     elided-condensed := Text {
         text: long-text.text;
         font-family: "Roboto Flex";
+        font-size: 200px;
         overflow: elide;
-        width: long-text.preferred-width - 1px;
+        width: 1px;
         font-variations: ["'wdth' 25"];
     }
 
