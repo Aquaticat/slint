@@ -31,7 +31,7 @@ the framebuffer.
 
 For automated testing in CI environments without a windowing system / display, it might still be
 desirable to run tests. The Slint Testing Backend simulates a windowing system without requiring one:
-No pixels are rendered and text is measured by a fixed font size.
+No pixels are rendered; text is measured with Slint's text layout, except the `FixedTestFont` family, which uses fixed metrics.
 
 Use [`init_integration_test_with_system_time()`] for [integration tests](https://doc.rust-lang.org/rust-by-example/testing/integration_testing.html)
 where your test code requires Slint to provide an event loop, for example when spawning threads
