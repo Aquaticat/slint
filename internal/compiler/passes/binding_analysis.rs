@@ -1348,6 +1348,10 @@ fn visit_expression_reads(
                         &NamedReference::new(&item, SmolStr::new_static("font-italic")).into(),
                         ReadType::NativeRead,
                     );
+                    vis(
+                        &NamedReference::new(&item, SmolStr::new_static("font-variations")).into(),
+                        ReadType::NativeRead,
+                    );
                 }
             }
             BuiltinFunction::HasSelection => {
@@ -1665,6 +1669,7 @@ fn visit_implicit_layout_info_dependencies(
             vis(&NamedReference::new(item, SmolStr::new_static("font-family")).into(), N);
             vis(&NamedReference::new(item, SmolStr::new_static("font-size")).into(), N);
             vis(&NamedReference::new(item, SmolStr::new_static("font-weight")).into(), N);
+            vis(&NamedReference::new(item, SmolStr::new_static("font-variations")).into(), N);
             vis(&NamedReference::new(item, SmolStr::new_static("letter-spacing")).into(), N);
             // The line height only stretches the line boxes, so it feeds the vertical
             // layout info but can never influence the preferred width.
@@ -1688,6 +1693,10 @@ fn visit_implicit_layout_info_dependencies(
             vis(&NamedReference::new(item, SmolStr::new_static("text")).into(), N);
             vis(&NamedReference::new(item, SmolStr::new_static("default-font-family")).into(), N);
             vis(&NamedReference::new(item, SmolStr::new_static("default-font-size")).into(), N);
+            vis(
+                &NamedReference::new(item, SmolStr::new_static("default-font-variations")).into(),
+                N,
+            );
             // A line dropped by the limit is also excluded from the content widths, so
             // `max-lines` is a dependency of both orientations, not just the height.
             vis(&NamedReference::new(item, SmolStr::new_static("max-lines")).into(), N);

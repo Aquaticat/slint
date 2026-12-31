@@ -1294,7 +1294,7 @@ impl GlyphRenderer for SkiaItemRenderer<'_> {
         &mut self,
         font: &sharedparley::parley::FontData,
         font_size: PhysicalLength,
-        _normalized_coords: &[i16],
+        normalized_coords: &[i16],
         synthesis: &fontique::Synthesis,
         brush: Self::PlatformBrush,
         y_offset: sharedparley::PhysicalLength,
@@ -1302,7 +1302,7 @@ impl GlyphRenderer for SkiaItemRenderer<'_> {
         glyphs_it: &mut dyn Iterator<Item = sharedparley::parley::layout::Glyph>,
     ) {
         let Some(type_face) = crate::font_cache::FONT_CACHE
-            .with_borrow_mut(|font_cache| font_cache.font_with_variations(font, synthesis))
+            .with_borrow_mut(|font_cache| font_cache.font_with_variations(font, normalized_coords))
         else {
             return;
         };

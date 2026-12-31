@@ -1407,8 +1407,8 @@ impl GlyphRenderer for QtItemRenderer<'_> {
         &mut self,
         font: &sharedparley::parley::FontData,
         font_size: sharedparley::PhysicalLength,
-        _normalized_coords: &[i16],
-        synthesis: &fontique::Synthesis,
+        normalized_coords: &[i16],
+        _synthesis: &fontique::Synthesis,
         brush: Self::PlatformBrush,
         y_offset: sharedparley::PhysicalLength,
         _baseline: sharedparley::PhysicalLength,
@@ -1429,7 +1429,7 @@ impl GlyphRenderer for QtItemRenderer<'_> {
         }
 
         let Some(mut raw_font) = FONT_CACHE.with(|cache| {
-            cache.borrow_mut().font_with_variations(font, font_size.get(), synthesis)
+            cache.borrow_mut().font_with_variations(font, font_size.get(), normalized_coords)
         }) else {
             return;
         };
@@ -1745,16 +1745,14 @@ impl FontCache {
         &mut self,
         font: &parley::FontData,
         pixel_size: f32,
-        synthesis: &fontique::Synthesis,
+        normalized_coords: &[i16],
     ) -> Option<QRawFont> {
-        let mut variation_settings = synthesis.variation_settings().peekable();
-        if variation_settings.peek().is_none() {
+        let variation_settings = sharedparley::variation_design_settings(font, normalized_coords);
+        if variation_settings.is_empty() {
             return self.default_instance(font, pixel_size);
         }
         let family = self.ensure_registered(font)?;
-        let (tags, values): (Vec<u32>, Vec<f32>) = variation_settings
-            .map(|(tag, value)| (u32::from_be_bytes(tag.to_bytes()), value))
-            .unzip();
+        let (tags, values): (Vec<u32>, Vec<f32>) = variation_settings.into_iter().unzip();
         let raw_font = raw_font_with_variations(&family, pixel_size, &tags, &values);
         if raw_font.is_valid() { Some(raw_font) } else { self.font(font) }
     }
@@ -3418,11 +3416,7 @@ mod tests {
 
         let got = FONT_CACHE
             .with(|cache| {
-                cache.borrow_mut().font_with_variations(
-                    &font,
-                    16.0,
-                    &fontique::Synthesis::default(),
-                )
+                cache.borrow_mut().font_with_variations(&font, 16.0, &[])
             })
             .expect("the embedded font loads");
         let normal_weight = cpp! { unsafe [] -> i32 as "int" {
