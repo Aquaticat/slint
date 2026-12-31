@@ -81,9 +81,7 @@ renderer-software = [
   "i-slint-renderer-software/std",
   "dep:bytemuck",
 ]
-# accesskit_winit is disabled until it supports winit 0.31, see enable_accesskit in build.rs
-# accessibility = ["dep:accesskit", "dep:accesskit_winit", "i-slint-core/accessibility-text"]
-accessibility = ["dep:accesskit", "i-slint-core/accessibility-text"]
+accessibility = ["dep:accesskit", "dep:accesskit_winit", "i-slint-core/accessibility-text"]
 raw-window-handle-06 = ["i-slint-core/raw-window-handle-06"]
 unstable-wgpu-30 = ["i-slint-core/unstable-wgpu-30", "i-slint-renderer-skia?/unstable-wgpu-30"]
 unstable-wgpu-31 = [
@@ -136,8 +134,8 @@ wasm-bindgen = { version = "0.2" }
 glutin = { workspace = true, optional = true, default-features = false, features = ["egl", "wgl"] }
 glutin-winit = { workspace = true, optional = true, default-features = false, features = ["egl", "wgl"] }
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-accesskit = { version = "0.25", optional = true }
-# accesskit_winit = { version = "0.34", optional = true, default-features = false, features = ["accesskit_unix", "async-io", "rwh_06"] }
+accesskit = { git = "https://github.com/Aquaticat/accesskit", branch = "winit-0.31", optional = true }
+accesskit_winit = { git = "https://github.com/Aquaticat/accesskit", branch = "winit-0.31", optional = true, default-features = false, features = ["accesskit_unix", "async-io", "rwh_06"] }
 # The browser decodes images on the web; decode them with the image crate elsewhere.
 i-slint-core = { workspace = true, features = ["image-decoders"] }
 # For encoding drag-and-drop image payloads
@@ -186,7 +184,7 @@ arboard = { version = "3.6", default-features = false }
 cfg_aliases = { workspace = true }
 
 [dev-dependencies]
-slint = { path = "../../../api/rs/slint", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "raw-window-handle-06", "unstable-winit-031"] }
+slint = { path = "../../../api/rs/slint", default-features = false, features = ["std", "compat-1-2", "backend-winit", "renderer-software", "raw-window-handle-06", "unstable-winit-031", "accessibility"] }
 
 [target.'cfg(target_os = "linux")'.dev-dependencies]
 x11rb = { version = "0.14.0", default-features = false }
