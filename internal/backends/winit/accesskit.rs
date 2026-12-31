@@ -1,7 +1,12 @@
 // Copyright © SixtyFPS GmbH <info@slint.dev>
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-4.0
 
+// Fix forward for winit 0.31: there is no EventLoopProxy<T>; AccessKit events go
+// into Slint's own event queue and the event loop is woken.
+
+use std::collections::VecDeque;
 use std::rc::{Rc, Weak};
+use std::sync::{Arc, Mutex};
 
 use accesskit::ActionRequest;
 use i_slint_core::accessibility::accesskit_tree::{
@@ -10,7 +15,8 @@ use i_slint_core::accessibility::accesskit_tree::{
 use i_slint_core::item_tree::ItemTreeRef;
 
 use super::WinitWindowAdapter;
-use winit::event_loop::{ActiveEventLoop, EventLoopProxy};
+use crate::event_loop::CustomEvent;
+use winit::event_loop::ActiveEventLoop;
 
 /// The AccessKit adapter connects the given window adapter's accesskit node tree, built by
 /// [`AccessKitTree`], with the platform through `accesskit_winit`.
@@ -35,15 +41,20 @@ pub struct AccessKitAdapter {
 impl AccessKitAdapter {
     pub fn new(
         window_adapter_weak: Weak<WinitWindowAdapter>,
-        active_event_loop: &ActiveEventLoop,
-        winit_window: &winit::window::Window,
-        proxy: EventLoopProxy<SlintEvent>,
+        active_event_loop: &dyn ActiveEventLoop,
+        winit_window: &dyn winit::window::Window,
+        proxy: winit::event_loop::EventLoopProxy,
+        event_queue: Arc<Mutex<VecDeque<CustomEvent>>>,
     ) -> Self {
+        let callback = move |event| {
+            event_queue.lock().unwrap().push_back(CustomEvent::Accesskit(event));
+            proxy.wake_up();
+        };
         Self {
-            inner: accesskit_winit::Adapter::with_event_loop_proxy(
+            inner: accesskit_winit::Adapter::with_event_handler(
                 active_event_loop,
                 winit_window,
-                proxy,
+                callback,
             ),
             window_adapter_weak: window_adapter_weak.clone(),
             tree: AccessKitTree::new(
@@ -56,7 +67,7 @@ impl AccessKitAdapter {
 
     pub fn process_event(
         &mut self,
-        window: &winit::window::Window,
+        window: &dyn winit::window::Window,
         event: &winit::event::WindowEvent,
     ) {
         if matches!(event, winit::event::WindowEvent::Focused(_)) {
@@ -167,11 +178,5 @@ impl AccessKitHost for WinitAccessKitHost {
 
     fn focus_dirty(&self) {
         self.with_adapter_later(|adapter| adapter.handle_focus_item_change());
-    }
-}
-
-impl From<accesskit_winit::Event> for SlintEvent {
-    fn from(value: accesskit_winit::Event) -> Self {
-        SlintEvent(crate::event_loop::CustomEvent::Accesskit(value))
     }
 }

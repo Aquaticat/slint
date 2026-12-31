@@ -169,7 +169,7 @@ def register_accessibility_services(session_address, accessibility_address):
 
     def get_property(conn, sender, path, interface, property_name):
         if interface == "org.a11y.Status" and property_name in ("IsEnabled", "ScreenReaderEnabled"):
-            return GLib.Variant("(b)", (True,))
+            return GLib.Variant("b", True)
         raise GLib.Error(f"unknown property {property_name}")
 
     def set_property(conn, sender, path, interface, property_name, value, invocation):
@@ -394,7 +394,7 @@ def main():
         try:
             button = wait_for(
                 lambda: find_node(
-                    lambda node: node.get_role_name() == "push button"
+                    lambda node: node.get_role_name() in ("push button", "button")
                     and node.get_name() == "Press me"
                 ),
                 "a push button named 'Press me' in the AT-SPI tree",
@@ -446,14 +446,14 @@ def main():
         assert button.grab_focus(), "AT-SPI GrabFocus on the button was refused"
         wait_for(
             lambda: find_node(
-                lambda node: node.get_role_name() == "push button"
+                lambda node: node.get_role_name() in ("push button", "button")
                 and node.get_name() == "Press me"
                 and node.get_state_set().contains(Atspi.StateType.FOCUSED)
             ),
             "the button to carry the AT-SPI focused state",
         )
         print("focus follows: the push button has the AT-SPI focused state")
-        listener.deregister()
+        listener.deregister("object:property-change:accessible-name")
     finally:
         for process in reversed(processes):
             if process.poll() is None:
@@ -466,18 +466,13 @@ def main():
         if len(sys.argv) > 1:
             app_log_file = os.path.join(base, "app.log")
             kwin_log_file = os.path.join(base, "kwin.log")
+            print("application state:", file=sys.stderr)
             if os.path.exists(app_log_file):
-                text = open(app_log_file).read().strip()
-                if text:
-                    print("application wrote:\n" + text, file=sys.stderr)
+                print("application wrote:\n" + open(app_log_file).read(), file=sys.stderr)
             if os.path.exists(kwin_log_file):
-                text = open(kwin_log_file).read().strip()
-                if text:
-                    print("KWin wrote:\n" + text, file=sys.stderr)
+                print("KWin wrote:\n" + open(kwin_log_file).read(), file=sys.stderr)
             if os.path.exists(os.path.join(base, "registryd.log")):
-                text = open(os.path.join(base, "registryd.log")).read().strip()
-                if text:
-                    print("at-spi2-registryd wrote:\n" + text, file=sys.stderr)
+                print("at-spi2-registryd wrote:\n" + open(os.path.join(base, "registryd.log")).read(), file=sys.stderr)
         shutil.rmtree(base, ignore_errors=True)
 
 
