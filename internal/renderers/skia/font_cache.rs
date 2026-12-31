@@ -64,9 +64,8 @@ impl FontCache {
                 if coords.is_empty() {
                     return Some(base);
                 }
-                let position = skia_safe::font_arguments::variation_position::VariationPosition {
-                    coordinates: &coords,
-                };
+                let position =
+                    skia_safe::font_arguments::VariationPosition { coordinates: &coords };
                 let args = skia_safe::FontArguments::new().set_variation_design_position(position);
                 base.clone_with_arguments(&args).or(Some(base))
             });
