@@ -13,20 +13,20 @@ export component TestCase inherits Window {
     height: 200phx;
     default-font-family: "Roboto Flex";
     default-font-size: 24px;
-    default-font-variations: "'wdth' 25";
+    default-font-variations: ["'wdth' 25"];
 
     plain := Text {
         text: "Hamburgefonstiv";
-        font-variations: "'GRAD' 0";
+        font-variations: ["'GRAD' 0"];
     }
     inherited := Text { text: "Hamburgefonstiv"; }
     condensed := Text {
         text: "Hamburgefonstiv";
-        font-variations: "'wdth' 25";
+        font-variations: ["'wdth' 25"];
     }
     styled := StyledText {
         text: "Hamburgefonstiv";
-        default-font-variations: "'GRAD' 0";
+        default-font-variations: ["'GRAD' 0"];
     }
     styled-inherited := StyledText { text: "Hamburgefonstiv"; }
 

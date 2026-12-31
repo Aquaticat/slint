@@ -5,7 +5,7 @@
 
 mod common;
 
-use slint::{ComponentHandle, PhysicalSize, Rgb8Pixel};
+use slint::{PhysicalSize, Rgb8Pixel};
 
 const WIDTH: usize = 260;
 const HEIGHT: usize = 200;

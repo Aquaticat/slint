@@ -21,12 +21,12 @@ export component TestCase inherits Window {
     grad := Text {
         text: "Hamburgefonstiv";
         font-family: "Roboto Flex";
-        font-variations: "'GRAD' 150";
+        font-variations: ["'GRAD' 150"];
     }
     condensed := Text {
         text: "Hamburgefonstiv";
         font-family: "Roboto Flex";
-        font-variations: "'wdth' 25";
+        font-variations: ["'wdth' 25"];
     }
 
     // font-weight sets wght, and a wght setting in font-variations overrides it.
@@ -36,7 +36,7 @@ export component TestCase inherits Window {
         text: "Hamburgefonstiv";
         font-family: "Roboto Flex";
         font-weight: 900;
-        font-variations: "'wght' 400";
+        font-variations: ["'wght' 400"];
     }
 
     // Wrapping breaks with the varied advance widths.
@@ -51,14 +51,14 @@ export component TestCase inherits Window {
         font-family: "Roboto Flex";
         wrap: word-wrap;
         width: long-text.preferred-width - 1px;
-        font-variations: "'GRAD' 150";
+        font-variations: ["'GRAD' 150"];
     }
     wrapped-condensed := Text {
         text: long-text.text;
         font-family: "Roboto Flex";
         wrap: word-wrap;
         width: long-text.preferred-width - 1px;
-        font-variations: "'wdth' 25";
+        font-variations: ["'wdth' 25"];
     }
 
     // A font without the axis draws as before.
@@ -66,11 +66,11 @@ export component TestCase inherits Window {
     no-axis-grad := Text {
         text: "Hamburgefonstiv";
         font-family: "Noto Sans";
-        font-variations: "'GRAD' 150";
+        font-variations: ["'GRAD' 150"];
     }
 
     // Changing font-variations invalidates the layout of the text.
-    in property <string> dynamic-variations: "";
+    in property <[string]> dynamic-variations: [];
     dynamic := Text {
         text: "Hamburgefonstiv";
         font-family: "Roboto Flex";
@@ -95,7 +95,7 @@ export component TestCase inherits Window {
         font-family: "Roboto Flex";
         font-size: 20px;
         text: "WWWWWWWWWW";
-        font-variations: "'GRAD' 150";
+        font-variations: ["'GRAD' 150"];
     }
     input-condensed := TextInput {
         x: 0px;
@@ -105,7 +105,7 @@ export component TestCase inherits Window {
         font-family: "Roboto Flex";
         font-size: 20px;
         text: "WWWWWWWWWW";
-        font-variations: "'wdth' 25";
+        font-variations: ["'wdth' 25"];
     }
 
     out property <length> base-width: base.preferred-width;
@@ -126,12 +126,14 @@ export component TestCase inherits Window {
 
 /*
 ```rust
+use slint::{ModelRc, SharedString};
+
 let instance = TestCase::new().unwrap();
 assert!(instance.get_test());
 
-instance.set_dynamic_variations("'wdth' 25".into());
+instance.set_dynamic_variations(ModelRc::from([SharedString::from("'wdth' 25")]));
 assert!(instance.get_dynamic_width() < instance.get_base_width());
-instance.set_dynamic_variations("'GRAD' 150".into());
+instance.set_dynamic_variations(ModelRc::from([SharedString::from("'GRAD' 150")]));
 assert_eq!(instance.get_dynamic_width(), instance.get_base_width());
 
 // A click picks the glyph boundary at the varied advances: GRAD leaves the advances
