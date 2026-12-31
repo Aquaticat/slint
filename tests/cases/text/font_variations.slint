@@ -131,6 +131,18 @@ export component TestCase inherits Window {
     }
 
     out property <length> base-width: base.preferred-width;
+    out property <length> grad-width: grad.preferred-width;
+    out property <length> condensed-width: condensed.preferred-width;
+    out property <length> weight-400-width: weight-400.preferred-width;
+    out property <length> weight-900-width: weight-900.preferred-width;
+    out property <length> weight-900-with-400-width: weight-900-with-400.preferred-width;
+    out property <length> wrapped-base-height: wrapped-base.height;
+    out property <length> wrapped-grad-height: wrapped-grad.height;
+    out property <length> wrapped-condensed-height: wrapped-condensed.height;
+    out property <length> elided-base-min-width: elided-base.min-width;
+    out property <length> elided-condensed-min-width: elided-condensed.min-width;
+    out property <length> no-axis-base-width: no-axis-base.preferred-width;
+    out property <length> no-axis-grad-width: no-axis-grad.preferred-width;
     out property <length> dynamic-width: dynamic.preferred-width;
     out property <int> cursor-base: input-base.cursor-position-byte-offset;
     out property <int> cursor-grad: input-grad.cursor-position-byte-offset;
