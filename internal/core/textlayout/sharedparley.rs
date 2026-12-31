@@ -83,7 +83,7 @@ pub fn variation_design_settings(
     normalized_coords
         .iter()
         .enumerate()
-        .filter(|(_, &bits)| bits != 0)
+        .filter(|&(_, &bits)| bits != 0)
         .filter_map(|(index, &bits)| {
             let axis = axes.get(index)?;
             let min = axis.min_value();
