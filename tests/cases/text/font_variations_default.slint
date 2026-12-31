@@ -25,10 +25,10 @@ export component TestCase inherits Window {
         font-variations: ["'wdth' 25"];
     }
     styled := StyledText {
-        text: "Hamburgefonstiv";
+        text: @markdown("Hamburgefonstiv");
         default-font-variations: ["'GRAD' 0"];
     }
-    styled-inherited := StyledText { text: "Hamburgefonstiv"; }
+    styled-inherited := StyledText { text: @markdown("Hamburgefonstiv"); }
 
     out property <bool> test: inherited.preferred-width == condensed.preferred-width
         && plain.preferred-width > inherited.preferred-width

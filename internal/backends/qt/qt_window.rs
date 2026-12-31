@@ -3415,9 +3415,7 @@ mod tests {
         eprintln!("QRawFont::loadFromData: {} {}", raw.style_name(), raw.weight());
 
         let got = FONT_CACHE
-            .with(|cache| {
-                cache.borrow_mut().font_with_variations(&font, 16.0, &[])
-            })
+            .with(|cache| cache.borrow_mut().font_with_variations(&font, 16.0, &[]))
             .expect("the embedded font loads");
         let normal_weight = cpp! { unsafe [] -> i32 as "int" {
             return QFont::Normal;

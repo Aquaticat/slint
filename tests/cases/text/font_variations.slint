@@ -61,6 +61,28 @@ export component TestCase inherits Window {
         font-variations: ["'wdth' 25"];
     }
 
+    // Eliding measures the ellipsis with the same coordinates.
+    elided-base := Text {
+        text: long-text.text;
+        font-family: "Roboto Flex";
+        overflow: elide;
+        width: long-text.preferred-width - 1px;
+    }
+    elided-grad := Text {
+        text: long-text.text;
+        font-family: "Roboto Flex";
+        overflow: elide;
+        width: long-text.preferred-width - 1px;
+        font-variations: ["'GRAD' 150"];
+    }
+    elided-condensed := Text {
+        text: long-text.text;
+        font-family: "Roboto Flex";
+        overflow: elide;
+        width: long-text.preferred-width - 1px;
+        font-variations: ["'wdth' 25"];
+    }
+
     // A font without the axis draws as before.
     no-axis-base := Text { text: "Hamburgefonstiv"; font-family: "Noto Sans"; }
     no-axis-grad := Text {
@@ -120,6 +142,8 @@ export component TestCase inherits Window {
         && weight-900-with-400.preferred-width == weight-400.preferred-width
         && wrapped-grad.height == wrapped-base.height
         && wrapped-condensed.height < wrapped-base.height
+        && elided-grad.min-width == elided-base.min-width
+        && elided-condensed.min-width < elided-base.min-width
         && no-axis-grad.preferred-width == no-axis-base.preferred-width
         && dynamic-width == base-width;
 }
