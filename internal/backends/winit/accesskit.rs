@@ -1,6 +1,8 @@
 // Copyright © SixtyFPS GmbH <info@slint.dev>
 // SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-4.0
 
+// winit 0.31 has no generic user event: never bring back EventLoopProxy<T>; put requests into our queue and wake the loop.
+
 use std::rc::{Rc, Weak};
 
 use accesskit::ActionRequest;
