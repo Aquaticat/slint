@@ -3,6 +3,7 @@
 
 // winit 0.31 has no generic user event: never bring back EventLoopProxy<T>; put requests into our queue and wake the loop.
 
+use std::collections::VecDeque;
 use std::rc::{Rc, Weak};
 use std::sync::{Arc, Mutex};
 
