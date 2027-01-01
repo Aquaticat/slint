@@ -84,8 +84,8 @@ fn font_weight_700_draws_the_same_instance_as_font_variations() {
     let row = |index: usize| {
         &image.as_slice()[index * ROW_HEIGHT * width..(index + 1) * ROW_HEIGHT * width]
     };
-    assert_eq!(row(0), row(2), "font-weight: 700 draws a different weight than measured");
-    assert_eq!(row(1), row(2), "font-variations wght 700 draws a different weight than measured");
+    assert!(row(0) == row(2), "font-weight: 700 draws a different weight than measured");
+    assert!(row(1) == row(2), "font-variations wght 700 draws a different weight than measured");
     component.hide().unwrap();
 }
 
