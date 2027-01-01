@@ -67,37 +67,35 @@ impl core::hash::Hash for FontQueryKey {
     }
 }
 
-/// Converts normalized variation coordinates (F2Dot14, `fvar` axis order) to design-space
-/// axis tags and values for renderers that apply variations in design space.
+/// The design-space axis settings to draw a run with, for renderers that take design coordinates.
 ///
-/// This inverts the linear `fvar` axis range of each non-zero coordinate; a non-identity `avar`
-/// mapping is not inverted.
+/// These are the axis values shaping received, so an axis the font maps through `avar` stays at
+/// the same normalized coordinate as the measured layout. Explicit `variations` replace the
+/// synthesized setting for the same axis, and axes the font does not declare are dropped.
 pub fn variation_design_settings(
     font: &parley::FontData,
-    normalized_coords: &[i16],
+    synthesis: &fontique::Synthesis,
+    variations: &[(u32, f32)],
 ) -> Vec<(u32, f32)> {
     let Ok(face) = skrifa::FontRef::from_index(font.data.as_ref(), font.index) else {
         return Vec::new();
     };
     let axes = face.axes();
-    normalized_coords
-        .iter()
-        .enumerate()
-        .filter(|&(_, &bits)| bits != 0)
-        .filter_map(|(index, &bits)| {
-            let axis = axes.get(index)?;
-            let min = axis.min_value();
-            let default = axis.default_value();
-            let max = axis.max_value();
-            let normalized = bits as f32 / 16384.0;
-            let value = if normalized < 0. {
-                default + normalized * (default - min)
-            } else {
-                default + normalized * (max - default)
-            };
-            Some((u32::from_be_bytes(axis.tag().to_be_bytes()), value))
-        })
-        .collect()
+    let mut settings: Vec<(u32, f32)> = synthesis
+        .variation_settings()
+        .map(|(tag, value)| (u32::from_be_bytes(tag.to_bytes()), value))
+        .collect();
+    for &(tag, value) in variations {
+        if let Some(setting) = settings.iter_mut().find(|(existing_tag, _)| *existing_tag == tag) {
+            setting.1 = value;
+        } else {
+            settings.push((tag, value));
+        }
+    }
+    settings.retain(|(tag, _)| {
+        axes.iter().any(|axis| u32::from_be_bytes(axis.tag().to_be_bytes()) == *tag)
+    });
+    settings
 }
 
 /// The OpenType variation settings of `font_request`, parsed from their CSS format.

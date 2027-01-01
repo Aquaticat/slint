@@ -54,7 +54,8 @@ pub trait GlyphRenderer: crate::item_rendering::ItemRenderer {
     /// Draws the glyphs provided by glyphs_it with the specified font, font_size, and brush at the
     /// given y offset. The `normalized_coords` are F2Dot14 values in fvar axis order for variable
     /// font rendering. The `synthesis` contains design-space variation settings and faux
-    /// bold/italic hints from fontique.
+    /// bold/italic hints from fontique, while `variation_settings` are the explicit
+    /// `font-variations` in design units.
     /// The `baseline` is the run's baseline, in the same space as the glyphs' `y`.
     fn draw_glyph_run(
         &mut self,
@@ -62,6 +63,7 @@ pub trait GlyphRenderer: crate::item_rendering::ItemRenderer {
         font_size: PhysicalLength,
         normalized_coords: &[i16],
         synthesis: &fontique::Synthesis,
+        variation_settings: &[(u32, f32)],
         brush: Self::PlatformBrush,
         y_offset: PhysicalLength,
         baseline: PhysicalLength,
@@ -325,6 +327,7 @@ impl TextParagraph {
                                 &mut elision.glyphs(&glyph_run).filter(&mut is_printable),
                                 selection.map(|selection| &selection.foreground),
                                 line_spans.unwrap_or_default(),
+                                &self.variation_settings,
                             );
                             elision.ellipsis_for_run(this_run)
                         } else {
@@ -338,6 +341,7 @@ impl TextParagraph {
                                 &mut glyph_run.positioned_glyphs().filter(&mut is_printable),
                                 selection.map(|selection| &selection.foreground),
                                 line_spans.unwrap_or_default(),
+                                &self.variation_settings,
                             );
                             None
                         };
@@ -356,6 +360,7 @@ impl TextParagraph {
                                 // "…" layout, so it always renders upright regardless of the
                                 // elided run's style.
                                 &fontique::Synthesis::default(),
+                                &self.variation_settings,
                                 default_fill_brush.clone(),
                                 para_y,
                                 PhysicalLength::new(glyph_run.baseline()),
@@ -529,6 +534,7 @@ impl TextParagraph {
         // there is no selection, which `run_coverage` reports as `Unselected`.
         selection_brush: Option<&<R as GlyphRenderer>::PlatformBrush>,
         line_spans: &[SelectionSpan],
+        variation_settings: &[(u32, f32)],
     ) {
         let run_start = origin.x + glyph_run.offset();
         let run_x = run_start..run_start + glyph_run.advance();
@@ -553,6 +559,7 @@ impl TextParagraph {
                 origin,
                 glyphs_it,
                 None,
+                variation_settings,
             ),
             RunCoverage::Full => Self::draw_glyph_run(
                 glyph_run,
@@ -562,6 +569,7 @@ impl TextParagraph {
                 origin,
                 glyphs_it,
                 selection_brush,
+                variation_settings,
             ),
             RunCoverage::Partial => {
                 // The run has to be rasterized once per segment, so the glyphs can't stay behind
@@ -591,6 +599,7 @@ impl TextParagraph {
                             &glyphs,
                             segment,
                             brush,
+                            variation_settings,
                         );
                     }
                     x = end;
@@ -604,6 +613,7 @@ impl TextParagraph {
                     &glyphs,
                     x..run_x.end,
                     None,
+                    variation_settings,
                 );
             }
         }
@@ -620,6 +630,7 @@ impl TextParagraph {
         glyphs: &[parley::layout::Glyph],
         x: Range<f32>,
         override_fill_brush: Option<&<R as GlyphRenderer>::PlatformBrush>,
+        variation_settings: &[(u32, f32)],
     ) {
         if x.end <= x.start {
             return;
@@ -654,6 +665,7 @@ impl TextParagraph {
                 origin,
                 &mut glyphs.iter().cloned(),
                 override_fill_brush,
+                variation_settings,
             );
         }
 
@@ -669,6 +681,7 @@ impl TextParagraph {
         glyphs_it: &mut dyn Iterator<Item = parley::layout::Glyph>,
         // Forced fill for selected glyphs, overriding the run's own brush.
         override_fill_brush: Option<&<R as GlyphRenderer>::PlatformBrush>,
+        variation_settings: &[(u32, f32)],
     ) {
         let para_y = origin.y_length();
         let mut glyphs_it = glyphs_it.map(|mut glyph| {
@@ -714,6 +727,7 @@ impl TextParagraph {
                         PhysicalLength::new(run.font_size()),
                         normalized_coords,
                         &synthesis,
+                        variation_settings,
                         stroke_brush,
                         para_y,
                         baseline,
@@ -726,6 +740,7 @@ impl TextParagraph {
                     PhysicalLength::new(run.font_size()),
                     normalized_coords,
                     &synthesis,
+                    variation_settings,
                     fill_brush.clone(),
                     para_y,
                     baseline,
@@ -740,6 +755,7 @@ impl TextParagraph {
                     PhysicalLength::new(run.font_size()),
                     normalized_coords,
                     &synthesis,
+                    variation_settings,
                     fill_brush.clone(),
                     para_y,
                     baseline,
@@ -752,6 +768,7 @@ impl TextParagraph {
                         PhysicalLength::new(run.font_size()),
                         normalized_coords,
                         &synthesis,
+                        variation_settings,
                         stroke_brush,
                         para_y,
                         baseline,
@@ -765,6 +782,7 @@ impl TextParagraph {
                     PhysicalLength::new(run.font_size()),
                     normalized_coords,
                     &synthesis,
+                    variation_settings,
                     fill_brush.clone(),
                     para_y,
                     baseline,

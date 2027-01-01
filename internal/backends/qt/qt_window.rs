@@ -1407,8 +1407,9 @@ impl GlyphRenderer for QtItemRenderer<'_> {
         &mut self,
         font: &sharedparley::parley::FontData,
         font_size: sharedparley::PhysicalLength,
-        normalized_coords: &[i16],
-        _synthesis: &fontique::Synthesis,
+        _normalized_coords: &[i16],
+        synthesis: &fontique::Synthesis,
+        variation_settings: &[(u32, f32)],
         brush: Self::PlatformBrush,
         y_offset: sharedparley::PhysicalLength,
         _baseline: sharedparley::PhysicalLength,
@@ -1428,8 +1429,10 @@ impl GlyphRenderer for QtItemRenderer<'_> {
             return;
         }
 
+        let variation_settings =
+            sharedparley::variation_design_settings(font, synthesis, variation_settings);
         let Some(mut raw_font) = FONT_CACHE.with(|cache| {
-            cache.borrow_mut().font_with_variations(font, font_size.get(), normalized_coords)
+            cache.borrow_mut().font_with_variations(font, font_size.get(), &variation_settings)
         }) else {
             return;
         };
@@ -1745,14 +1748,13 @@ impl FontCache {
         &mut self,
         font: &parley::FontData,
         pixel_size: f32,
-        normalized_coords: &[i16],
+        variation_settings: &[(u32, f32)],
     ) -> Option<QRawFont> {
-        let variation_settings = sharedparley::variation_design_settings(font, normalized_coords);
         if variation_settings.is_empty() {
             return self.default_instance(font, pixel_size);
         }
         let family = self.ensure_registered(font)?;
-        let (tags, values): (Vec<u32>, Vec<f32>) = variation_settings.into_iter().unzip();
+        let (tags, values): (Vec<u32>, Vec<f32>) = variation_settings.iter().copied().unzip();
         let raw_font = raw_font_with_variations(&family, pixel_size, &tags, &values);
         if raw_font.is_valid() { Some(raw_font) } else { self.font(font) }
     }
