@@ -18,6 +18,26 @@ fn ink(image: &SharedPixelBuffer<Rgba8Pixel>, row: usize) -> usize {
         .sum()
 }
 
+/// Two rows draw the same glyph outlines; the two font files can round an antialiased pixel one
+/// step apart.
+fn nearly_same_row(a: &[Rgba8Pixel], b: &[Rgba8Pixel]) -> bool {
+    let differing = a.iter().zip(b).filter(|(left, right)| left != right).count();
+    let max_difference = a
+        .iter()
+        .zip(b)
+        .flat_map(|(left, right)| {
+            [
+                left.r.abs_diff(right.r),
+                left.g.abs_diff(right.g),
+                left.b.abs_diff(right.b),
+                left.a.abs_diff(right.a),
+            ]
+        })
+        .max()
+        .unwrap_or(0);
+    differing <= 4 && max_difference <= 1
+}
+
 /// The Qt backend draws the same weight the layout measured, including an axis an `avar` table
 /// remaps, and `GRAD` thickens glyphs without changing their advance widths.
 #[satchel::test]
@@ -128,8 +148,14 @@ fn font_variations_draw_at_measured_axes() {
         &image.as_slice()[index * ROW_HEIGHT * width..(index + 1) * ROW_HEIGHT * width]
     };
     assert!(row(1) != row(0), "font-weight: 700 should draw thicker glyphs");
-    assert!(row(1) == row(3), "font-weight: 700 draws a different weight than measured");
-    assert!(row(2) == row(3), "font-variations wght 700 draws a different weight than measured");
+    assert!(
+        nearly_same_row(row(1), row(3)),
+        "font-weight: 700 draws a different weight than measured"
+    );
+    assert!(
+        nearly_same_row(row(2), row(3)),
+        "font-variations wght 700 draws a different weight than measured"
+    );
     assert!(
         ink(&image, 5) > ink(&image, 4),
         "GRAD 150 should draw thicker glyphs at the same width"
