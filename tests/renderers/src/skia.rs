@@ -24,4 +24,5 @@ pub fn init() {
     crate::force_reference_os();
     i_slint_core::platform::set_platform(Box::new(SkiaPlatform))
         .expect("platform already initialized");
+    i_slint_backend_testing::configure_test_fonts();
 }

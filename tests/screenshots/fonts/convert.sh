@@ -66,6 +66,27 @@ subset_font "NotoSans-unhinted/NotoSans-Italic-VariableFont_wdth,wght.ttf" \
 subset_font "NotoSans-unhinted/RobotoFlex.ttf" \
     RobotoFlex-Subset.ttf "$NOTOSANS_UNICODES"
 
+# The same Noto Sans with its avar table removed, for tests that need the wght axis
+# without the avar remapping. Only Basic Latin is needed.
+subset_font "NotoSans-unhinted/NotoSans-VariableFont_wdth,wght.ttf" \
+    NotoSans-FlatAvar.ttf "U+0020-007E"
+uvx --from fonttools python -c '
+import sys
+from fontTools.ttLib import TTFont
+font = TTFont(sys.argv[1])
+del font["avar"]
+names = {
+    1: "Noto Sans Flat Avar",
+    3: "2.015;GOOG;NotoSans-FlatAvar",
+    4: "Noto Sans Flat Avar",
+    6: "NotoSans-FlatAvar",
+}
+for record in font["name"].names:
+    if record.nameID in names:
+        record.string = names[record.nameID].encode("utf-16-be")
+font.save(sys.argv[1])
+' NotoSans-FlatAvar.ttf
+
 # NotoSans doesn't include these, so ship them as a separate fallback:
 # U+25CF BLACK CIRCLE is the default Slint password-input replacement character;
 # U+25AA BLACK SMALL SQUARE and U+25E6 WHITE BULLET mark nested markdown list items.
@@ -107,7 +128,7 @@ SPDX-License-Identifier: CC-BY-4.0
 LICENSE
 
 # Generate .license files
-for f in NotoSans-Regular.ttf NotoSans-Italic.ttf NotoSansSymbols2-Regular.ttf; do
+for f in NotoSans-Regular.ttf NotoSans-Italic.ttf NotoSansSymbols2-Regular.ttf NotoSans-FlatAvar.ttf; do
     cat > "$f.license" <<'LICENSE'
 SPDX-FileCopyrightText: Google Inc. <https://fonts.google.com/noto/specimen/Noto+Sans/about>
 
@@ -116,7 +137,7 @@ LICENSE
 done
 
 # Verify that the variation axes survived subsetting
-for f in NotoSans-Regular.ttf NotoSans-Italic.ttf RobotoFlex-Subset.ttf; do
+for f in NotoSans-Regular.ttf NotoSans-Italic.ttf NotoSans-FlatAvar.ttf RobotoFlex-Subset.ttf; do
     axes=$(uvx --from fonttools fonttools ttx -o - -t fvar "$f" 2>/dev/null \
         | grep -o '<AxisTag>[^<]*</AxisTag>')
     echo "$f axes: $axes"
