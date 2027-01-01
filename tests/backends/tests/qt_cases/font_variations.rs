@@ -3,7 +3,7 @@
 
 // cSpell: ignore Hamburgefonstiv GRAD avar wght
 
-use slint::{ComponentHandle, Rgba8Pixel, SharedPixelBuffer};
+use slint::{Rgba8Pixel, SharedPixelBuffer};
 
 const WIDTH: usize = 260;
 const HEIGHT: usize = 320;
@@ -23,6 +23,7 @@ fn ink(image: &SharedPixelBuffer<Rgba8Pixel>, row: usize) -> usize {
 #[satchel::test]
 fn font_variations_draw_at_measured_axes() {
     slint::slint! {
+        #[edition = "1.20"]
         import "../screenshots/fonts/NotoSans-Regular.ttf";
         import "../screenshots/fonts/NotoSans-FlatAvar.ttf";
         import "../screenshots/fonts/RobotoFlex-Subset.ttf";
