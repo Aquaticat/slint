@@ -19,6 +19,26 @@ fn ink(image: &SharedPixelBuffer<Rgba8Pixel>, row: usize) -> usize {
         .sum()
 }
 
+/// Two rows draw the same glyph outlines; the two font files can round an antialiased pixel one
+/// step apart.
+fn nearly_same_row(a: &[Rgba8Pixel], b: &[Rgba8Pixel]) -> bool {
+    let differing = a.iter().zip(b).filter(|(left, right)| left != right).count();
+    let max_difference = a
+        .iter()
+        .zip(b)
+        .flat_map(|(left, right)| {
+            [
+                left.r.abs_diff(right.r),
+                left.g.abs_diff(right.g),
+                left.b.abs_diff(right.b),
+                left.a.abs_diff(right.a),
+            ]
+        })
+        .max()
+        .unwrap_or(0);
+    differing <= 4 && max_difference <= 1
+}
+
 /// A variable font's `font-weight` and `font-variations` draw the same glyph outlines as the
 /// matching instance at the same design value, even when an `avar` table bends the axis.
 ///
@@ -84,8 +104,14 @@ fn font_weight_700_draws_the_same_instance_as_font_variations() {
     let row = |index: usize| {
         &image.as_slice()[index * ROW_HEIGHT * width..(index + 1) * ROW_HEIGHT * width]
     };
-    assert!(row(0) == row(2), "font-weight: 700 draws a different weight than measured");
-    assert!(row(1) == row(2), "font-variations wght 700 draws a different weight than measured");
+    assert!(
+        nearly_same_row(row(0), row(2)),
+        "font-weight: 700 draws a different weight than measured"
+    );
+    assert!(
+        nearly_same_row(row(1), row(2)),
+        "font-variations wght 700 draws a different weight than measured"
+    );
     component.hide().unwrap();
 }
 
