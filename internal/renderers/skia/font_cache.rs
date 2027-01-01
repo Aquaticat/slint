@@ -3,7 +3,7 @@
 
 use clru::CLruCache;
 use i_slint_common::sharedfontique::HashedBlob;
-use i_slint_core::textlayout::sharedparley::{fontique, parley};
+use i_slint_core::textlayout::sharedparley::parley;
 use std::cell::RefCell;
 use std::collections::hash_map::DefaultHasher;
 use std::hash::{Hash, Hasher};
@@ -29,17 +29,14 @@ impl FontCache {
     pub fn font_with_variations(
         &mut self,
         font: &parley::FontData,
-        synthesis: &fontique::Synthesis,
+        normalized_coords: &[i16],
     ) -> Option<skia_safe::Typeface> {
-        let variation_settings: Vec<_> = synthesis.variation_settings().collect();
+        let has_variations = normalized_coords.iter().any(|&coord| coord != 0);
 
         let mut variations_hash = 0u64;
-        if !variation_settings.is_empty() {
+        if has_variations {
             let mut hasher = DefaultHasher::new();
-            for &(tag, value) in &variation_settings {
-                tag.to_bytes().hash(&mut hasher);
-                value.to_bits().hash(&mut hasher);
-            }
+            normalized_coords.hash(&mut hasher);
             variations_hash = hasher.finish();
         }
 
@@ -51,20 +48,22 @@ impl FontCache {
 
         let mut typeface = self.load_typeface_internal(font);
 
-        if !variation_settings.is_empty() {
+        if has_variations {
             typeface = typeface.and_then(|base| {
                 let coords: Vec<skia_safe::font_arguments::variation_position::Coordinate> =
-                    variation_settings
-                        .iter()
-                        .map(|&(tag, value)| {
-                            skia_safe::font_arguments::variation_position::Coordinate {
-                                axis: skia_safe::FourByteTag::new(u32::from_be_bytes(
-                                    tag.to_bytes(),
-                                )),
-                                value,
-                            }
-                        })
-                        .collect();
+                    i_slint_core::textlayout::sharedparley::variation_design_settings(
+                        font,
+                        normalized_coords,
+                    )
+                    .into_iter()
+                    .map(|(tag, value)| skia_safe::font_arguments::variation_position::Coordinate {
+                        axis: skia_safe::FourByteTag::new(tag),
+                        value,
+                    })
+                    .collect();
+                if coords.is_empty() {
+                    return Some(base);
+                }
                 let position =
                     skia_safe::font_arguments::VariationPosition { coordinates: &coords };
                 let args = skia_safe::FontArguments::new().set_variation_design_position(position);

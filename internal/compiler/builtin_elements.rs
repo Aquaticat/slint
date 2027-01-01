@@ -1144,6 +1144,24 @@ fn build(l: &mut Loader) {
         /// }
         /// ```
         @since("1.1") in property <bool> font-italic;
+        /// OpenType variation settings for the font, such as `["'GRAD' 150"]`.
+        /// Each entry is a setting in the syntax of CSS `font-variation-settings`: a quoted
+        /// four-character axis tag followed by its value. Axes the font doesn't have are ignored.
+        /// The settings apply to variable fonts: for example Roboto Flex's `GRAD` axis thickens
+        /// glyphs without changing their widths.
+        ///
+        /// `font-weight` selects the `wght` axis, and a `wght` entry here overrides it.
+        ///
+        /// ```slint "font-variations: [\"'GRAD' 150\"];" imageAlt="text with a GRAD variation" width="200" height="200" needsBackground
+        /// Text {
+        ///     text: "Bold enough";
+        ///     color: black;
+        ///     font-family: "Roboto Flex";
+        ///     font-size: 30pt;
+        ///     font-variations: ["'GRAD' 150"];
+        /// }
+        /// ```
+        @since("1.20") in property <[string]> font-variations;
         /// How the text should behave when it exceeds the available space.
         in property <TextOverflow> overflow;
         /// ```slint "wrap: word-wrap;" imageAlt="wrap" width="200" height="200" needsBackground
@@ -1263,6 +1281,8 @@ fn build(l: &mut Loader) {
         in property <string> default-font-family;
         /// The default font size used to render the text, when no size is specified via markup. If unset (or zero), the value falls back to the enclosing `Window`'s `default-font-size`.
         in property <length> default-font-size;
+        /// OpenType variation settings used to render the text, as a list of CSS variation settings. If empty, the value falls back to the enclosing `Window`'s `default-font-variations`.
+        @since("1.20") in property <[string]> default-font-variations;
         /// The horizontal alignment of the text.
         in property <TextHorizontalAlignment> horizontal-alignment;
         /// The color used for rendering links in the text.
@@ -2283,6 +2303,8 @@ fn build(l: &mut Loader) {
         in property <length> default-font-size;
         /// The font weight to use as default in text elements inside this window, that don't have their `font-weight` property set. The values range from 100 (lightest) to 900 (thickest). 400 is the normal weight. Use the <Link type="FontWeight" /> namespace for predefined constants.
         in property <int> default-font-weight;
+        /// OpenType variation settings to use as default in text elements inside this window, that don't have their `font-variations` property set, as a list of CSS variation settings.
+        @since("1.20") in property <[string]> default-font-variations;
         /// The window icon shown in the title bar or the task bar on window managers supporting it.
         in property <image> icon;
         /// Whether the window should be borderless/frameless or not.
@@ -2426,6 +2448,8 @@ fn build(l: &mut Loader) {
         @since("1.1") in property <bool> font-italic;
         /// The weight of the font. The values range from 100 (lightest) to 900 (thickest). 400 is the normal weight.
         in property <int> font-weight;
+        /// OpenType variation settings for the font, as a list of CSS variation settings. See <Link type="Text" />'s `font-variations` property.
+        @since("1.20") in property <[string]> font-variations;
         /// The color of the text.
         /// \default depends on the style
         in property <brush> color: computed; // StyleMetrics.default-text-color  set in apply_default_properties_from_style

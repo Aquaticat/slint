@@ -1,0 +1,188 @@
+// Copyright © SixtyFPS GmbH <info@slint.dev>
+// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-4.0
+
+// cSpell: ignore Hamburgefonstiv wdth GRAD
+
+// `font-variations` selects OpenType variation axes of a variable font.
+// Roboto Flex's GRAD axis thickens glyphs without changing their advance widths,
+// while wdth changes the widths; measuring, wrapping, hit-testing and eliding must
+// all use the same varied coordinates.
+
+import "../../screenshots/fonts/RobotoFlex-Subset.ttf";
+
+export component TestCase inherits Window {
+    width: 400phx;
+    height: 400phx;
+    default-font-size: 24px;
+
+    long-text := Text { text: "Hamburgefonstiv second line words"; font-family: "Roboto Flex"; }
+
+    base := Text { text: "Hamburgefonstiv"; font-family: "Roboto Flex"; }
+    grad := Text {
+        text: "Hamburgefonstiv";
+        font-family: "Roboto Flex";
+        font-variations: ["'GRAD' 150"];
+    }
+    condensed := Text {
+        text: "Hamburgefonstiv";
+        font-family: "Roboto Flex";
+        font-variations: ["'wdth' 25"];
+    }
+
+    // font-weight sets wght, and a wght setting in font-variations overrides it.
+    weight-400 := Text { text: "Hamburgefonstiv"; font-family: "Roboto Flex"; font-weight: 400; }
+    weight-900 := Text { text: "Hamburgefonstiv"; font-family: "Roboto Flex"; font-weight: 900; }
+    weight-900-with-400 := Text {
+        text: "Hamburgefonstiv";
+        font-family: "Roboto Flex";
+        font-weight: 900;
+        font-variations: ["'wght' 400"];
+    }
+
+    // Wrapping breaks with the varied advance widths.
+    wrapped-base := Text {
+        text: long-text.text;
+        font-family: "Roboto Flex";
+        wrap: word-wrap;
+        width: long-text.preferred-width - 1px;
+    }
+    wrapped-grad := Text {
+        text: long-text.text;
+        font-family: "Roboto Flex";
+        wrap: word-wrap;
+        width: long-text.preferred-width - 1px;
+        font-variations: ["'GRAD' 150"];
+    }
+    wrapped-condensed := Text {
+        text: long-text.text;
+        font-family: "Roboto Flex";
+        wrap: word-wrap;
+        width: long-text.preferred-width - 1px;
+        font-variations: ["'wdth' 25"];
+    }
+
+    // Eliding measures the ellipsis with the same coordinates.
+    elided-base := Text {
+        text: long-text.text;
+        font-family: "Roboto Flex";
+        font-size: 200px;
+        overflow: elide;
+        width: 1px;
+    }
+    elided-grad := Text {
+        text: long-text.text;
+        font-family: "Roboto Flex";
+        font-size: 200px;
+        overflow: elide;
+        width: 1px;
+        font-variations: ["'GRAD' 150"];
+    }
+    elided-condensed := Text {
+        text: long-text.text;
+        font-family: "Roboto Flex";
+        font-size: 200px;
+        overflow: elide;
+        width: 1px;
+        font-variations: ["'wdth' 25"];
+    }
+
+    // A font without the axis draws as before.
+    no-axis-base := Text { text: "Hamburgefonstiv"; font-family: "Noto Sans"; }
+    no-axis-grad := Text {
+        text: "Hamburgefonstiv";
+        font-family: "Noto Sans";
+        font-variations: ["'GRAD' 150"];
+    }
+
+    // Changing font-variations invalidates the layout of the text.
+    in property <[string]> dynamic-variations: [];
+    dynamic := Text {
+        text: "Hamburgefonstiv";
+        font-family: "Roboto Flex";
+        font-variations: root.dynamic-variations;
+    }
+
+    // TextInput cursor hit-testing uses the same varied coordinates.
+    input-base := TextInput {
+        x: 0px;
+        y: 0px;
+        width: 300px;
+        height: 30px;
+        font-family: "Roboto Flex";
+        font-size: 20px;
+        text: "WWWWWWWWWW";
+    }
+    input-grad := TextInput {
+        x: 0px;
+        y: 40px;
+        width: 300px;
+        height: 30px;
+        font-family: "Roboto Flex";
+        font-size: 20px;
+        text: "WWWWWWWWWW";
+        font-variations: ["'GRAD' 150"];
+    }
+    input-condensed := TextInput {
+        x: 0px;
+        y: 80px;
+        width: 300px;
+        height: 30px;
+        font-family: "Roboto Flex";
+        font-size: 20px;
+        text: "WWWWWWWWWW";
+        font-variations: ["'wdth' 25"];
+    }
+
+    out property <length> base-width: base.preferred-width;
+    out property <length> grad-width: grad.preferred-width;
+    out property <length> condensed-width: condensed.preferred-width;
+    out property <length> weight-400-width: weight-400.preferred-width;
+    out property <length> weight-900-width: weight-900.preferred-width;
+    out property <length> weight-900-with-400-width: weight-900-with-400.preferred-width;
+    out property <length> wrapped-base-height: wrapped-base.height;
+    out property <length> wrapped-grad-height: wrapped-grad.height;
+    out property <length> wrapped-condensed-height: wrapped-condensed.height;
+    out property <length> elided-base-min-width: elided-base.min-width;
+    out property <length> elided-condensed-min-width: elided-condensed.min-width;
+    out property <length> no-axis-base-width: no-axis-base.preferred-width;
+    out property <length> no-axis-grad-width: no-axis-grad.preferred-width;
+    out property <length> dynamic-width: dynamic.preferred-width;
+    out property <int> cursor-base: input-base.cursor-position-byte-offset;
+    out property <int> cursor-grad: input-grad.cursor-position-byte-offset;
+    out property <int> cursor-condensed: input-condensed.cursor-position-byte-offset;
+
+    out property <bool> test: grad.preferred-width == base.preferred-width
+        && condensed.preferred-width < base.preferred-width
+        && weight-900.preferred-width != weight-400.preferred-width
+        && weight-900-with-400.preferred-width == weight-400.preferred-width
+        && wrapped-grad.height == wrapped-base.height
+        && wrapped-condensed.height < wrapped-base.height
+        && elided-grad.min-width == elided-base.min-width
+        && elided-condensed.min-width < elided-base.min-width
+        && no-axis-grad.preferred-width == no-axis-base.preferred-width
+        && dynamic-width == base-width;
+}
+
+/*
+```rust
+use slint::{ModelRc, SharedString};
+
+let instance = TestCase::new().unwrap();
+assert!(instance.get_test());
+
+instance.set_dynamic_variations(ModelRc::from([SharedString::from("'wdth' 25")]));
+assert!(instance.get_dynamic_width() < instance.get_base_width());
+instance.set_dynamic_variations(ModelRc::from([SharedString::from("'GRAD' 150")]));
+assert_eq!(instance.get_dynamic_width(), instance.get_base_width());
+
+// A click picks the glyph boundary at the varied advances: GRAD leaves the advances
+// unchanged, wdth narrows them.
+slint_testing::send_mouse_click(&instance, 150., 15.);
+let base_cursor = instance.get_cursor_base();
+assert!(base_cursor > 0 && base_cursor < 10);
+slint_testing::send_mouse_click(&instance, 150., 55.);
+assert_eq!(instance.get_cursor_grad(), base_cursor);
+slint_testing::send_mouse_click(&instance, 150., 95.);
+assert!(instance.get_cursor_condensed() > base_cursor);
+```
+*/

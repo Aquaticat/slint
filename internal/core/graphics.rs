@@ -12,6 +12,7 @@
 extern crate alloc;
 use crate::Coord;
 use crate::SharedString;
+use crate::SharedVector;
 use crate::api::PlatformError;
 use crate::lengths::LogicalLength;
 use alloc::boxed::Box;
@@ -119,6 +120,8 @@ pub struct FontRequest {
     pub letter_spacing: Option<LogicalLength>,
     /// Whether to select an italic face of the font family.
     pub italic: bool,
+    /// OpenType variation settings in CSS format, such as `"'GRAD' 150"`.
+    pub variations: Option<SharedVector<SharedString>>,
 }
 
 #[cfg(feature = "shared-fontique")]

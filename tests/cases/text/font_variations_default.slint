@@ -1,0 +1,36 @@
+// Copyright © SixtyFPS GmbH <info@slint.dev>
+// SPDX-License-Identifier: GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-4.0
+
+// cSpell: ignore Hamburgefonstiv wdth
+
+// A text without `font-variations` takes the enclosing window's `default-font-variations`,
+// and `StyledText` has its own default that overrides the window's.
+
+import "../../screenshots/fonts/RobotoFlex-Subset.ttf";
+
+export component TestCase inherits Window {
+    width: 400phx;
+    height: 200phx;
+    default-font-family: "Roboto Flex";
+    default-font-size: 24px;
+    default-font-variations: ["'wdth' 25"];
+
+    plain := Text {
+        text: "Hamburgefonstiv";
+        font-variations: ["'GRAD' 0"];
+    }
+    inherited := Text { text: "Hamburgefonstiv"; }
+    condensed := Text {
+        text: "Hamburgefonstiv";
+        font-variations: ["'wdth' 25"];
+    }
+    styled := StyledText {
+        text: @markdown("Hamburgefonstiv");
+        default-font-variations: ["'GRAD' 0"];
+    }
+    styled-inherited := StyledText { text: @markdown("Hamburgefonstiv"); }
+
+    out property <bool> test: inherited.preferred-width == condensed.preferred-width
+        && plain.preferred-width > inherited.preferred-width
+        && styled.preferred-width > styled-inherited.preferred-width;
+}

@@ -130,6 +130,12 @@ impl LayoutWithoutLineBreaksBuilder {
                     parley::style::FontWeight::new(weight as f32),
                 ));
             }
+            let variations = parsed_variations(font_request);
+            if !variations.is_empty() {
+                builder.push_default(parley::StyleProperty::FontVariations(
+                    parley::style::FontVariations::List(std::borrow::Cow::Owned(variations)),
+                ));
+            }
             if let Some(letter_spacing) = font_request.letter_spacing {
                 builder.push_default(parley::StyleProperty::LetterSpacing(letter_spacing.get()));
             }

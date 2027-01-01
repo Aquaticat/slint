@@ -44,11 +44,73 @@ pub struct FontContext {
 }
 
 /// The fields of a [`FontRequest`] that [`FontRequest::query_fontique`] matches on.
-#[derive(PartialEq, Eq, Hash)]
+#[derive(PartialEq, Eq)]
 struct FontQueryKey {
     family: Option<crate::SharedString>,
     weight: Option<i32>,
     italic: bool,
+    variations: Option<crate::SharedVector<crate::SharedString>>,
+}
+
+impl core::hash::Hash for FontQueryKey {
+    fn hash<H: core::hash::Hasher>(&self, state: &mut H) {
+        self.family.hash(state);
+        self.weight.hash(state);
+        self.italic.hash(state);
+        match &self.variations {
+            Some(variations) => {
+                1u8.hash(state);
+                variations.as_slice().hash(state);
+            }
+            None => 0u8.hash(state),
+        }
+    }
+}
+
+/// Converts normalized variation coordinates (F2Dot14, `fvar` axis order) to design-space
+/// axis tags and values for renderers that apply variations in design space.
+///
+/// This inverts the linear `fvar` axis range of each non-zero coordinate; a non-identity `avar`
+/// mapping is not inverted.
+pub fn variation_design_settings(
+    font: &parley::FontData,
+    normalized_coords: &[i16],
+) -> Vec<(u32, f32)> {
+    let Ok(face) = skrifa::FontRef::from_index(font.data.as_ref(), font.index) else {
+        return Vec::new();
+    };
+    let axes = face.axes();
+    normalized_coords
+        .iter()
+        .enumerate()
+        .filter(|&(_, &bits)| bits != 0)
+        .filter_map(|(index, &bits)| {
+            let axis = axes.get(index)?;
+            let min = axis.min_value();
+            let default = axis.default_value();
+            let max = axis.max_value();
+            let normalized = bits as f32 / 16384.0;
+            let value = if normalized < 0. {
+                default + normalized * (default - min)
+            } else {
+                default + normalized * (max - default)
+            };
+            Some((u32::from_be_bytes(axis.tag().to_be_bytes()), value))
+        })
+        .collect()
+}
+
+/// The OpenType variation settings of `font_request`, parsed from their CSS format.
+fn parsed_variations(font_request: &FontRequest) -> Vec<parley::style::FontVariation> {
+    let mut variations = Vec::new();
+    if let Some(entries) = &font_request.variations {
+        for entry in entries.as_slice() {
+            variations.extend(
+                parley::style::FontVariation::parse_css_list(entry.as_str()).filter_map(Result::ok),
+            );
+        }
+    }
+    variations
 }
 
 /// What [`FontContext::query_font`] memoizes per font request.
@@ -56,31 +118,43 @@ pub struct ResolvedFont {
     pub font: fontique::QueryFont,
     /// `(ascent - descent + leading) / units_per_em`, or `None` without a valid `units_per_em`.
     pub natural_line_height_ratio: Option<f32>,
+    /// The normalized variation location for `font_request` in `font`'s variation space.
+    location: skrifa::instance::Location,
 }
 
-/// The position in `face`'s variation space that fontique synthesizes for `font`.
+/// The position in `face`'s variation space that fontique synthesizes for `font`,
+/// followed by the explicit settings of `font_request`, which therefore win.
 fn variation_location(
     face: &skrifa::FontRef,
     font: &fontique::QueryFont,
+    font_request: &FontRequest,
 ) -> skrifa::instance::Location {
     face.axes().location(
         font.synthesis
             .variation_settings()
-            .map(|(tag, value)| (skrifa::Tag::new(&tag.to_bytes()), value)),
+            .map(|(tag, value)| (skrifa::Tag::new(&tag.to_bytes()), value))
+            .chain(
+                parsed_variations(font_request).into_iter().map(|variation| {
+                    (skrifa::Tag::new(&variation.tag.to_bytes()), variation.value)
+                }),
+            ),
     )
 }
 
 impl ResolvedFont {
-    fn new(font: fontique::QueryFont) -> Self {
-        let natural_line_height_ratio =
-            skrifa::FontRef::from_index(font.blob.data(), font.index).ok().and_then(|face| {
-                let location = variation_location(&face, &font);
-                let metrics = face.metrics(skrifa::instance::Size::unscaled(), &location);
-                let units_per_em = metrics.units_per_em as f32;
-                (units_per_em > 0.0)
-                    .then_some((metrics.ascent - metrics.descent + metrics.leading) / units_per_em)
-            });
-        Self { font, natural_line_height_ratio }
+    fn new(font: fontique::QueryFont, font_request: &FontRequest) -> Self {
+        let face = skrifa::FontRef::from_index(font.blob.data(), font.index).ok();
+        let location = face
+            .as_ref()
+            .map(|face| variation_location(face, &font, font_request))
+            .unwrap_or_else(|| skrifa::instance::Location::new(0));
+        let natural_line_height_ratio = face.and_then(|face| {
+            let metrics = face.metrics(skrifa::instance::Size::unscaled(), &location);
+            let units_per_em = metrics.units_per_em as f32;
+            (units_per_em > 0.0)
+                .then_some((metrics.ascent - metrics.descent + metrics.leading) / units_per_em)
+        });
+        Self { font, natural_line_height_ratio, location }
     }
 }
 
@@ -104,6 +178,7 @@ impl FontContext {
             family: request.family.clone(),
             weight: request.weight,
             italic: request.italic,
+            variations: request.variations.clone(),
         };
         let inner = &mut self.inner;
         self.resolved_fonts
@@ -111,7 +186,7 @@ impl FontContext {
             .or_insert_with(|| {
                 request
                     .query_fontique(&mut inner.collection, &mut inner.source_cache)
-                    .map(ResolvedFont::new)
+                    .map(|font| ResolvedFont::new(font, request))
             })
             .as_ref()
     }
@@ -763,7 +838,8 @@ pub fn char_size(
     line_height_factor: Option<f32>,
     ch: char,
 ) -> Option<LogicalSize> {
-    let font = &font_ctx.query_font(font_request)?.font;
+    let resolved = font_ctx.query_font(font_request)?;
+    let font = &resolved.font;
 
     let char_map = font.charmap()?;
 
@@ -773,12 +849,12 @@ pub fn char_size(
 
     let pixel_size = font_request.pixel_size.unwrap_or(DEFAULT_FONT_SIZE);
 
-    let location = variation_location(&face, font);
+    let location = &resolved.location;
 
     let glyph_metrics = skrifa::metrics::GlyphMetrics::new(
         &face,
         skrifa::instance::Size::new(pixel_size.get()),
-        &location,
+        location,
     );
 
     let advance_width = LogicalLength::new(glyph_metrics.advance_width(glyph_index.into())?);
@@ -786,7 +862,7 @@ pub fn char_size(
     let font_metrics = skrifa::metrics::Metrics::new(
         &face,
         skrifa::instance::Size::new(pixel_size.get()),
-        &location,
+        location,
     );
     let natural_line_height = font_metrics.ascent - font_metrics.descent;
     let line_height = natural_line_height * line_height_factor.unwrap_or(1.0);
@@ -811,14 +887,13 @@ pub fn font_metrics(
 ) -> crate::items::FontMetrics {
     let logical_pixel_size = font_request.pixel_size.unwrap_or(DEFAULT_FONT_SIZE).get();
 
-    let Some(font) = font_ctx.query_font(&font_request) else {
+    let Some(resolved) = font_ctx.query_font(&font_request) else {
         return crate::items::FontMetrics::default();
     };
-    let font = &font.font;
+    let font = &resolved.font;
 
     let face = skrifa::FontRef::from_index(font.blob.data(), font.index).unwrap();
-    let location = variation_location(&face, font);
-    let metrics = face.metrics(skrifa::instance::Size::unscaled(), &location);
+    let metrics = face.metrics(skrifa::instance::Size::unscaled(), &resolved.location);
 
     let units_per_em = metrics.units_per_em as f32;
 

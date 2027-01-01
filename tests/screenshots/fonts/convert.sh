@@ -4,8 +4,8 @@
 
 # cSpell: ignore wdth subsetting cmap NOTOSANS Bwdth Cwght COLR CBDT notofonts
 
-# This script subsets the NotoSans variable fonts to a smaller character range for use in
-# screenshot tests. It also subsets NotoSansSymbols2 to a few symbols NotoSans doesn't cover.
+# This script subsets the NotoSans and Roboto Flex variable fonts to a smaller character range for
+# use in screenshot tests. It also subsets NotoSansSymbols2 to a few symbols NotoSans doesn't cover.
 # The subsets keep the outline of `.notdef`, which renderers draw for missing characters.
 # Two color emoji fonts are cut down to U+1F600 for the color glyph tests: Noto Color
 # Emoji (bitmaps in a CBDT table) and Twemoji Mozilla (layers in a COLR version 0 table).
@@ -35,6 +35,8 @@ fetch "NotoSans-unhinted/NotoSans-VariableFont_wdth,wght.ttf" \
     "$sans_base/NotoSans%5Bwdth%2Cwght%5D.ttf"
 fetch "NotoSans-unhinted/NotoSans-Italic-VariableFont_wdth,wght.ttf" \
     "$sans_base/NotoSans-Italic%5Bwdth%2Cwght%5D.ttf"
+fetch "NotoSans-unhinted/RobotoFlex.ttf" \
+    "https://github.com/google/fonts/raw/$GOOGLE_FONTS_REVISION/ofl/robotoflex/RobotoFlex%5BGRAD%2CXOPQ%2CXTRA%2CYOPQ%2CYTAS%2CYTDE%2CYTFI%2CYTLC%2CYTUC%2Copsz%2Cslnt%2Cwdth%2Cwght%5D.ttf"
 fetch "NotoSans-unhinted/NotoSansSymbols2-Regular.ttf" \
     "$symbols_base/NotoSansSymbols2-Regular.ttf"
 NOTO_EMOJI_REVISION="99701e07d3d1fe1bdbcdb14964547f0fd592966f"
@@ -61,6 +63,8 @@ subset_font "NotoSans-unhinted/NotoSans-VariableFont_wdth,wght.ttf" \
     NotoSans-Regular.ttf "$NOTOSANS_UNICODES"
 subset_font "NotoSans-unhinted/NotoSans-Italic-VariableFont_wdth,wght.ttf" \
     NotoSans-Italic.ttf "$NOTOSANS_UNICODES"
+subset_font "NotoSans-unhinted/RobotoFlex.ttf" \
+    RobotoFlex-Subset.ttf "$NOTOSANS_UNICODES"
 
 # NotoSans doesn't include these, so ship them as a separate fallback:
 # U+25CF BLACK CIRCLE is the default Slint password-input replacement character;
@@ -85,6 +89,12 @@ for layers in font["COLR"].ColorLayers.values():
 font.save(sys.argv[1])
 ' TwemojiMozilla-Subset.ttf
 
+cat > RobotoFlex-Subset.ttf.license <<'LICENSE'
+SPDX-FileCopyrightText: Copyright 2017 The Roboto Flex Project Authors <https://github.com/TypeNetwork/Roboto-Flex>
+
+SPDX-License-Identifier: OFL-1.1
+LICENSE
+
 cat > NotoColorEmoji-Subset.ttf.license <<'LICENSE'
 SPDX-FileCopyrightText: Google Inc. <https://github.com/googlefonts/noto-emoji>
 
@@ -105,8 +115,8 @@ SPDX-License-Identifier: OFL-1.1-RFN
 LICENSE
 done
 
-# Verify that the variation axes survived subsetting (only for the NotoSans pair)
-for f in NotoSans-Regular.ttf NotoSans-Italic.ttf; do
+# Verify that the variation axes survived subsetting
+for f in NotoSans-Regular.ttf NotoSans-Italic.ttf RobotoFlex-Subset.ttf; do
     axes=$(uvx --from fonttools fonttools ttx -o - -t fvar "$f" 2>/dev/null \
         | grep -o '<AxisTag>[^<]*</AxisTag>')
     echo "$f axes: $axes"
@@ -115,6 +125,11 @@ for f in NotoSans-Regular.ttf NotoSans-Italic.ttf; do
         exit 1
     fi
 done
+if ! uvx --from fonttools fonttools ttx -o - -t fvar RobotoFlex-Subset.ttf 2>/dev/null \
+    | grep -q '<AxisTag>GRAD</AxisTag>'; then
+    echo "ERROR: RobotoFlex-Subset.ttf is missing the GRAD axis after subsetting!" >&2
+    exit 1
+fi
 
 # Verify U+25CF survived in the symbols subset
 if ! uvx --from fonttools fonttools ttx -o - -t cmap NotoSansSymbols2-Regular.ttf 2>/dev/null \
