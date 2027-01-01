@@ -124,6 +124,7 @@ pub fn configure_test_fonts() {
         include_bytes!("../../../tests/screenshots/fonts/NotoColorEmoji-Subset.ttf"),
         include_bytes!("../../../tests/screenshots/fonts/TwemojiMozilla-Subset.ttf"),
         include_bytes!("../../../tests/screenshots/fonts/RobotoFlex-Subset.ttf"),
+        include_bytes!("../../../tests/screenshots/fonts/NotoSans-FlatAvar.ttf"),
     ];
 
     i_slint_core::with_existing_context(|ctx| {

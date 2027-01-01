@@ -1004,6 +1004,7 @@ impl<'a, R: femtovg::Renderer + TextureImporter> GlyphRenderer for GLItemRendere
         font_size: PhysicalLength,
         normalized_coords: &[i16],
         synthesis: &fontique::Synthesis,
+        _variation_settings: &[(u32, f32)],
         mut brush: Self::PlatformBrush,
         y_offset: sharedparley::PhysicalLength,
         _baseline: sharedparley::PhysicalLength,

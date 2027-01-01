@@ -813,6 +813,7 @@ impl<'a, S: PaintScene> GlyphRenderer for AnyrenderItemRenderer<'a, S> {
         font_size: PhysicalLength,
         normalized_coords: &[i16],
         synthesis: &fontique::Synthesis,
+        _variation_settings: &[(u32, f32)],
         brush: Self::PlatformBrush,
         y_offset: sharedparley::PhysicalLength,
         baseline: sharedparley::PhysicalLength,

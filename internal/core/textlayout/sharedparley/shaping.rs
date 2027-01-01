@@ -421,6 +421,19 @@ pub(super) fn create_text_paragraphs(
             let mut shaped =
                 TextParagraph::new(paragraph.text, paragraph.range, layout, links, code_ranges);
             shaped.quote_depth = quote_depth;
+            shaped.variation_settings = source
+                .builder
+                .font_request
+                .as_ref()
+                .map(|request| {
+                    parsed_variations(request)
+                        .into_iter()
+                        .map(|variation| {
+                            (u32::from_be_bytes(variation.tag.to_bytes()), variation.value)
+                        })
+                        .collect()
+                })
+                .unwrap_or_default();
             shaped
         });
     for (paragraph, range) in paragraphs.iter_mut().zip(&source.ranges) {
@@ -548,6 +561,8 @@ pub(super) struct TextParagraph {
     pub(super) unconstrained_size: Option<PhysicalSize>,
     /// See [`i_slint_common::styled_text::StyledTextParagraph::quote_depth`].
     pub(super) quote_depth: u8,
+    /// The paragraph's explicit `font-variations` in design units, for renderers that take them.
+    pub(super) variation_settings: Vec<(u32, f32)>,
 }
 
 impl TextParagraph {
@@ -571,6 +586,7 @@ impl TextParagraph {
             broken_for: None,
             unconstrained_size: None,
             quote_depth: 0,
+            variation_settings: Vec::new(),
         }
     }
 

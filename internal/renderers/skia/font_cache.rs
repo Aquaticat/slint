@@ -29,14 +29,17 @@ impl FontCache {
     pub fn font_with_variations(
         &mut self,
         font: &parley::FontData,
-        normalized_coords: &[i16],
+        variation_settings: &[(u32, f32)],
     ) -> Option<skia_safe::Typeface> {
-        let has_variations = normalized_coords.iter().any(|&coord| coord != 0);
+        let has_variations = !variation_settings.is_empty();
 
         let mut variations_hash = 0u64;
         if has_variations {
             let mut hasher = DefaultHasher::new();
-            normalized_coords.hash(&mut hasher);
+            for &(tag, value) in variation_settings {
+                tag.hash(&mut hasher);
+                value.to_bits().hash(&mut hasher);
+            }
             variations_hash = hasher.finish();
         }
 
@@ -51,19 +54,15 @@ impl FontCache {
         if has_variations {
             typeface = typeface.and_then(|base| {
                 let coords: Vec<skia_safe::font_arguments::variation_position::Coordinate> =
-                    i_slint_core::textlayout::sharedparley::variation_design_settings(
-                        font,
-                        normalized_coords,
-                    )
-                    .into_iter()
-                    .map(|(tag, value)| skia_safe::font_arguments::variation_position::Coordinate {
-                        axis: skia_safe::FourByteTag::new(tag),
-                        value,
-                    })
-                    .collect();
-                if coords.is_empty() {
-                    return Some(base);
-                }
+                    variation_settings
+                        .iter()
+                        .map(|&(tag, value)| {
+                            skia_safe::font_arguments::variation_position::Coordinate {
+                                axis: skia_safe::FourByteTag::new(tag),
+                                value,
+                            }
+                        })
+                        .collect();
                 let position =
                     skia_safe::font_arguments::VariationPosition { coordinates: &coords };
                 let args = skia_safe::FontArguments::new().set_variation_design_position(position);
