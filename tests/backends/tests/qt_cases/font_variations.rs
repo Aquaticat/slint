@@ -80,13 +80,14 @@ fn font_variations_draw_at_measured_axes() {
                 font-variations: ["'wght' 700"];
                 color: black;
             }
+            // Noto Sans 700 through avar normalizes to 9995/16384; no avar reaches that at 705.02.
             flat-705 := Text {
                 x: 4px;
                 y: 124px;
                 text: "Hamburgefonstiv";
                 font-family: "Noto Sans Flat Avar";
                 font-size: 24px;
-                font-variations: ["'wght' 705"];
+                font-variations: ["'wght' 705.02"];
                 color: black;
             }
             grad-base := Text {

@@ -42,8 +42,8 @@ fn nearly_same_row(a: &[Rgba8Pixel], b: &[Rgba8Pixel]) -> bool {
 /// A variable font's `font-weight` and `font-variations` draw the same glyph outlines as the
 /// matching instance at the same design value, even when an `avar` table bends the axis.
 ///
-/// Noto Sans maps normalized `wght` 0.6 (design 700) through `avar` to 0.61. The flat copy has no
-/// `avar` table, so design 705 there is normalized 0.61, the same place in variation space.
+/// Noto Sans maps normalized `wght` 0.6 (design 700) through `avar` to 9995/16384. The flat copy
+/// has no `avar` table, so design 705.02 there normalizes to the same 9995/16384.
 #[test]
 fn font_weight_700_draws_the_same_instance_as_font_variations() {
     if !crate::init() {
@@ -80,7 +80,7 @@ fn font_weight_700_draws_the_same_instance_as_font_variations() {
                 text: "Hamburgefonstiv";
                 font-family: "Noto Sans Flat Avar";
                 font-size: 24px;
-                font-variations: ["'wght' 705"];
+                font-variations: ["'wght' 705.02"];
                 color: black;
             }
 
